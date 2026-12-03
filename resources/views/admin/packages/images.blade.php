@@ -24,7 +24,7 @@
                                 <div class="row align-items-end">
                                     <div class="col-md-6">
                                         <label for="image" class="form-label">Upload Package Image</label>
-                                        <input class="form-control" type="file" name="file" id="image" required>
+                                        <input class="form-control" type="file" name="file" id="image" accept="image/*" required>
                                     </div>
                                     <div class="col-md-3">
                                         <button type="submit" class="btn btn-primary mt-2">Upload</button>
@@ -42,7 +42,7 @@
                                         </div>
                                         <div class="p-3 d-flex justify-content-between">
                                             <div>
-                                                <h5 class="card-title">{{$image->name}}</h5>
+                                                <h6 class="text-break">{{$image->name}} @if($image->is_default)<span class="pill pill-active">Main</span>@endif</h6>
                                                 <p class="card-text">{{$image->created_at->format('M d, Y')}}</p>
                                             </div>
                                             <div class="dropdown">
@@ -51,7 +51,7 @@
                                                 </button>
                                                 <div class="dropdown-menu" style="">
                                                     @if(!$image->is_default)
-                                                        <a class="dropdown-item" href="{{ url('admin/packages/images/' . $image->id. '/default') }}"><i class="bx bx-edit-alt me-1"></i> Make Default</a>
+                                                        <a class="dropdown-item confirm" data-text="Use this as the main image?" href="{{ url('admin/packages/images/' . $image->id. '/default') }}"><i class="bx bx-edit-alt me-1"></i> Make Default</a>
                                                     @endif
                                                         <a class="dropdown-item confirm" href="{{ url('admin/packages/images/' . $image->id. '/delete') }}"><i class="bx bx-trash me-1"></i> Delete</a>
                                                 </div>

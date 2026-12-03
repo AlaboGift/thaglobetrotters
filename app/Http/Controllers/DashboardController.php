@@ -2,165 +2,75 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\DeliveryStatus;
-use App\Mail\SendDeliveryStatusMail;
-use App\Models\AdminNotification;
-use App\Models\Product;
-use App\Models\Transaction;
+use App\Enums\CustomRequestStatus;
+use App\Models\Booking;
+use App\Models\ContactMessage;
+use App\Models\CustomRequest;
+use App\Models\Package;
 use App\Models\User;
-use App\Utils\Utils;
-use Carbon\Carbon;
+use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
-use Toastr;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class DashboardController extends Controller
 {
     public function index()
     {
         $title = 'Dashboard';
-        $hasStats = true;
-        $active = 'dashboard';
+        $currency = config('services.paystack.currency');
+        $paid = Booking::where('status', Booking::PAID);
+        $stats = [
+            ['Paid bookings', number_format((clone $paid)->count()), 'bx-calendar-check', 'admin/bookings?status=PAID'],
+            ['Total paid', money((clone $paid)->where('currency', $currency)->sum('amount')), 'bx-wallet', 'admin/bookings?status=PAID'],
+            ['New requests', CustomRequest::where('status', CustomRequestStatus::NEW)->count(), 'bx-envelope', 'admin/custom-requests?status=NEW'],
+            ['Unread messages', ContactMessage::whereNull('read_at')->count(), 'bx-message-detail', 'admin/messages?filter=unread'],
+            ['Live packages', Package::published()->count(), 'bx-map-alt', 'admin/packages?status=ACTIVE'],
+            ['Customers', User::customers()->count(), 'bx-user', 'admin/customers'],
+        ];
+        $requests = CustomRequest::latest()->latest('id')->limit(6)->get();
+        $bookings = Booking::latest()->latest('id')->limit(6)->get();
+        $messages = ContactMessage::latest()->latest('id')->limit(6)->get();
+        $packages = Package::with('images', 'category')->latest()->limit(5)->get();
 
-        $users = User::selectRaw("
-            COUNT(id) as all_users,
-            SUM(CASE WHEN last_login IS NOT NULL THEN 1 ELSE 0 END) as online_users
-        ")->first();
-        
-        return view('admin.index', compact('title', 'users'));
+        return view('admin.index', compact('title', 'stats', 'requests', 'bookings', 'messages', 'packages'));
     }
 
-    public function getWeeklySales()
-    {
-        $endOfWeek = Carbon::now()->endOfWeek(Carbon::SATURDAY);
-        $startOfWeek = $endOfWeek->copy()->subDays(6);
-
-        $salesArray = [];
-
-        for ($date = $startOfWeek->copy(); $date <= $endOfWeek; $date->addDay()) {
-            $salesOfTheDay = Transaction::whereDate('created_at', $date)
-                ->where('status', 'SUCCESSFUL')
-                ->sum('amount');
-
-            $salesArray[] = $salesOfTheDay;
-        }
-
-        return $salesArray;
-    }
-
-    public function getMonthlySales()
-    {
-        $salesArray = [];
-    
-        for ($month = 1; $month <= 12; $month++) {
-            $salesOfTheMonth = Transaction::whereYear('created_at', Carbon::now()->year)
-                ->whereMonth('created_at', $month)
-                ->where('status', 'SUCCESSFUL')
-                ->sum('amount');
-    
-            $salesArray[] = $salesOfTheMonth;
-        }
-    
-        return $salesArray;
-    }
-
-    public function notifications()
-    {
-        $title = 'Notifications';
-        $adminNotifications = AdminNotification::where('notifiable_id', 0)->whereNull('read_at')->latest()->paginate(20);
-        return view('admin.notifications', compact('title', 'adminNotifications'));
-    }
-
-    public function readNotifications($id = null)
-    {
-        $id ? AdminNotification::where('id', $id)->update(['read_at' => now()]) : 
-            AdminNotification::where('notifiable_id', 0)->update(['read_at' => now()]);
-
-        Toastr::error('Marked as read');
-        return redirect()->back();
-    }
-
-    public function customers()
+    public function customers(Request $request)
     {
         $title = 'Customers';
-        $customers = User::customers()->latest()->paginate(20);
+        $customers = User::customers()
+            ->when($request->search, fn ($query, $search) => $query->where(
+                fn ($q) => $q->where('name', 'like', "%$search%")->orWhere('email', 'like', "%$search%")
+            ))
+            ->latest()->paginate(20)->withQueryString();
+
         return view('admin.customers', compact('title', 'customers'));
     }
 
-    public function orders()
+    public function account()
     {
-        $title = 'Orders';
-        $hasStats2 = true;
-
-        $users = User::selectRaw("
-            COUNT(id) as all_users,
-            SUM(CASE WHEN last_login IS NOT NULL THEN 1 ELSE 0 END) as online_users
-        ")->first();
-
-        $products = Product::selectRaw("
-            COUNT(id) as all_products,
-            SUM(cost_price) as total_stock_cost_price,
-            SUM(selling_price) as total_stock_sell_price")->first();
-
-        $orders = Transaction::selectRaw("
-            COUNT(id) as all_transactions,
-            SUM(amount) as total_transactions,
-            SUM(CASE WHEN status = 'SUCCESSFUL' THEN 1 ELSE 0 END) as successful_transactions,
-            SUM(CASE WHEN status = 'FAILED' THEN 1 ELSE 0 END) as failed_transactions,
-            SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END) as pending_transactions,
-            SUM(CASE WHEN status = 'SUCCESSFUL' THEN amount ELSE 0 END) as total_successful_transactions,
-            SUM(CASE WHEN status = 'FAILED' THEN amount ELSE 0 END) as total_failed_transactions,
-            SUM(CASE WHEN status = 'PENDING' THEN amount ELSE 0 END) as total_pending_transactions
-        ")->first();
-
-        $salesArray = $this->getWeeklySales();
-        $monthlySalesArray = $this->getMonthlySales();
-
-        $sales = Transaction::latest()->paginate(20);
-        
-        return view('admin.orders', compact('title', 'products', 'users','orders', 'hasStats2', 'salesArray', 'sales', 'monthlySalesArray'));
+        return view('admin.account', ['title' => 'My Account', 'user' => auth()->user()]);
     }
 
-    public function order($ref)
+    public function updateAccount(Request $request)
     {
-        $title = 'Order Details';
-        $order = Transaction::firstWhere('reference', $ref);
-        $deliveryStatuses = DeliveryStatus::getValues();
-        return view('admin.order', compact('title','order', 'deliveryStatuses'));
-    }
-
-    public function updateOrderDeliveryStatus(Request $request, $id)
-    {
-        $order = Transaction::find($id);
-
-        if(!$order){
-            Toastr::error('Invalid Order Selected');
-            return redirect()->back();
-        }
-
-
-        if(!in_array($request->delivery_status, DeliveryStatus::getValues())){
-            Toastr::error('Invalid Status Selected');
-            return redirect()->back();
-        }
-
-        $order->update(['delivery_status' => $request->delivery_status]);
-
-        $action = strtolower($order->delivery_status);
-
-        $order->user->notif([
-            'subject' => "Order with Ref: {$order->reference} has been {$action}",
-            'body' => "Order with Ref: {$order->reference} has been {$action}"
+        $user = $request->user();
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'current_password' => 'required|current_password',
+            'password' => ['nullable', 'confirmed', Password::min(8)],
         ]);
 
-        Utils::adminNotification([
-            'subject' => "Order with Ref: {$order->reference} has been {$action}",
-            'body' => "Order with Ref: {$order->reference} has been {$action}"
-        ]);
+        $user->name = $data['name'];
+        $user->email = $data['email'];
+        if (! empty($data['password'])) {
+            $user->password = $data['password'];
+        }
+        $user->save();
+        Toastr::success('Account updated');
 
-        Mail::to($order->user)->later(now()->addSeconds(3), new SendDeliveryStatusMail($order->user, $order, $action));
-        
-        Toastr::error('Delivery Status Updated Successfully');
-        return redirect()->back();
+        return back();
     }
 }

@@ -1,23 +1,19 @@
 @extends('layouts.landing')
 @section('content')
+    <x-page-head title="Design your dream trip" text="Tell us your idea and our team will plan a trip just for you." />
     <section class="padding-medium bg-light">
         <div class="container">
-            <div class="text-center mb-5">
-                <h2 class="display-5 fw-bold">Design Your Dream Custom Tour</h2>
-                <p class="lead text-muted">
-                    Want a fully personalized itinerary? Private guide? Luxury lodges or budget stays?<br>
-                    Tell us your vision and our expert team will craft the perfect trip just for you!
-                </p>
-            </div>
+            
 
-            <!-- Success Message -->
-            <div class="alert alert-success d-none text-center" id="successMessage" role="alert">
-                <strong>Thank you!</strong> Your custom tour request has been sent.
-                We’ll reply with a tailored proposal within 24–48 hours.
-            </div>
+            @if (session('request_sent'))
+                <div class="alert alert-success text-center" role="alert"><strong>Thank you!</strong> Your custom tour request has been sent. We’ll reply with a tailored proposal within 24–48 hours.</div>
+            @endif
+            @if ($errors->any())
+                <div class="alert alert-danger" role="alert"><ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+            @endif
 
             <!-- Custom Package Form -->
-            <form id="customPackageForm" action="" method="POST" novalidate>
+            <form class="panel prose" id="customPackageForm" action="{{ url('package/custom') }}" method="POST">
                 @csrf
 
                 <div class="row g-4">
@@ -95,7 +91,7 @@
                     <div class="col-12">
                         <label for="comments" class="form-label">Travel Style, Preferences & Special Requests</label>
                         <textarea class="form-control" id="comments" name="comments" rows="8"
-                            placeholder="travel style, type of accommodation, highlights or preferences or anything you think it’s important to mention)"></textarea>
+                            placeholder="travel style, type of accommodation, highlights or preferences or anything you think it’s important to mention)">{{ old('comments') }}</textarea>
                         <div class="form-text">The more details, the better we can tailor your dream trip!</div>
                     </div>
 

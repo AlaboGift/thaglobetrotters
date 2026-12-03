@@ -2,22 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Status;
-use App\Enums\UserRole;
 use App\Mail\PasswordReset;
-use App\Models\Cart;
-use App\Models\General\Country;
 use App\Models\General\Setting;
-use App\Models\General\State;
 use App\Models\User;
-use App\Models\Wishlist;
 use Illuminate\Http\Request;
 use Illuminate\Cache\RateLimiter;
-use Illuminate\Support\Facades\{Hash, DB};
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Toastr;
-use Exception;
 use Auth;
 
 class AuthController extends Controller
@@ -26,50 +20,6 @@ class AuthController extends Controller
     public function __construct()
     {
         $this->middleware('guest')->except('logout');
-    }
-
-    public function register() {
-        $title = 'Register';
-        $settings = (object)Setting::pluck('value', 'key')->toArray();
-        $states = $settings->site_country ? State::where('country_id', $settings->site_country)->get() : State::get();
-        return view('auth.register', compact('title', 'states'));
-    }
-
-    public function postRegister(Request $request)
-    {
-        $data = $request->validate([
-            "name" => 'required|string',
-            "email" => 'required|email|unique:users,email',
-            "password" => 'required|string',
-            "confirm_password" => 'required|string|same:password'
-        ]);
-
-        DB::beginTransaction();
-
-        try {
-
-            $user = new User();
-            $user->name = $request->name;
-            $user->email = $request->email;
-            $user->password = Hash::make($data['confirm_password']);
-            $user->state_id = State::DEFAULT;
-            $user->country_id = Country::DEFAULT;
-            $user->status = Status::ACTIVE;
-            $user->ip = get_ip();
-            $user->save();
-
-            $user->assignRole(UserRole::CUSTOMER);
-            DB::commit();
-
-            Toastr::success('Registration Successful');
-            return redirect('login');
-
-        } catch (Exception $e) {
-            DB::rollBack();
-            \Log::error('Registration failed, try again later : ' . $e->getMessage());
-            Toastr::error('Registration failed, try again later');
-            return redirect()->back();
-        }
     }
 
     public function login() {
@@ -95,24 +45,13 @@ class AuthController extends Controller
             //Authentication passed...
             $user = $this->guard()->user();
 
-            if($user->hasRole(UserRole::CUSTOMER)){
-
-                Cart::where('ip', get_ip())->whereNull('user_id')
-                        ->update(['user_id' => $user->id]);
-
-                Wishlist::where('ip', get_ip())->whereNull('user_id')
-                        ->update(['user_id' => $user->id]);
-                        
-                $location = "profile";
-            }else{
-                $location = "dashboard";
-            }
+            // Customers have no dashboard, so send them to the public site.
+            $location = $user->isAdmin() ? 'dashboard' : '/';
 
             $user->update(['last_login' => now()]);
-            $location = $request->where ?? $location;
             
             Toastr::success('Login Successful', 'Success');
-            return redirect()->intended($location);
+            return $user->isAdmin() ? redirect()->intended($location) : redirect($location);
         } else {
             Toastr::error('The provided credentials do not match our records.', 'Failed');
             return back();
@@ -146,8 +85,9 @@ class AuthController extends Controller
      */
     public function logout()
     {
-        Auth::user()->update(['last_login' => null]);
         Auth::logout();
+        request()->session()->invalidate();
+        request()->session()->regenerateToken();
         Toastr::success('Logout Success.', 'Success');
         return redirect()->route('login');
     }
@@ -159,86 +99,56 @@ class AuthController extends Controller
 
     public function forgot()
     {
-        $title = 'Forgot Password';
-        return view('auth.forgot', compact('title'));
+        return view('auth.forgot', ['title' => 'Forgot password']);
     }
 
     public function postForgot(Request $request)
     {
-        $data = $request->validate([
-            "email" => 'required|email|exists:users,email',
-        ]);
+        $data = $request->validate(['email' => 'required|email|max:255']);
 
-        DB::beginTransaction();
-
-        try {
-
-            $user = User::firstWhere(['email' => $request->email]);
-
-            if (!$user) {
-                Toastr::error("Invalid Email Provided");
-                return redirect()->back();
+        // Runs after the page is shown, so nobody can tell from the reply or
+        // its speed whether an account exists.
+        dispatch(function () use ($data) {
+            try {
+                Password::sendResetLink($data, function ($user, $token) {
+                    Mail::to($user->email)->send(new PasswordReset($user->name, $user->email, $token));
+                });
+            } catch (\Throwable $e) {
+                \Log::error('Password reset email failed: '.$e->getMessage());
             }
+        })->afterResponse();
 
-            $token = unique('users', 'reset_token', 4, 'int');
-            $tokenExpires = now()->addHour();
-            $user->reset_token = $token;
-            $user->reset_token_expires_at = $tokenExpires;
-            $user->save();
-
-            Mail::to($user)->later(now()->addSeconds(3), new PasswordReset($user, $token));
-
-            DB::commit();
-
-            Toastr::success('Password Reset Token Sent Successfully', 'Success');
-            return redirect('reset-password');
-        } catch(Exception $e) {
-            DB::rollBack();
-            \Log::error('Registration failed, try again later : ' . $e->getMessage());
-            Toastr::error('Password Reset Token failed');
-            return back();
-        }
+        return back()->with('success', 'If that email has an account, we have sent a link to reset the password. Please check your inbox and spam folder.');
     }
 
-    public function resetPassword()
+    public function resetPassword(Request $request, $token)
     {
-        $title = 'Reset Password';
-        return view('auth.reset-password', compact('title'));
+        return response()
+            ->view('auth.reset-password', ['title' => 'Choose a new password', 'token' => $token, 'email' => (string) $request->query('email')])
+            ->header('Referrer-Policy', 'no-referrer');
     }
 
     public function postResetPassword(Request $request)
     {
         $data = $request->validate([
-            "email" => 'required|email|exists:users,email',
-            "token" => ['required', Rule::exists('users', 'reset_token')->where('email', $request->email)],
-            "password" => 'required|string',
-            "confirm_password" => 'required|string|same:password'
+            'token' => 'required|string',
+            'email' => 'required|email',
+            'password' => 'required|string|min:8|max:72|confirmed',
         ]);
 
-        DB::beginTransaction();
+        $status = Password::reset($data, function (User $user, $password) {
+            $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
 
-        $user = User::firstWhere('email', $request->email);
+            // Sign this person out everywhere else.
+            if (config('session.driver') === 'database') {
+                DB::table(config('session.table'))->where('user_id', $user->id)->delete();
+            }
+        });
 
-        if ($user->reset_token_expires_at < now()) {
-            Toastr::error('Password Reset Token has expired');
-            return back();
+        if ($status !== Password::PASSWORD_RESET) {
+            return back()->withInput($request->only('email'))->withErrors(['email' => 'This link is not valid or has expired. Please ask for a new one.']);
         }
 
-        try {
-            $user->reset_token = Null;
-            $user->reset_token_expires_at = Null;
-            $user->password = Hash::make($data['confirm_password']);
-            $user->save();
-
-            Toastr::success('Password Changed Successfully, Login', 'Success');
-            return redirect('login');
-        } catch(Exception $e) {
-            DB::rollBack();
-            \Log::error('Password Reset failed, try again later : ' . $e->getMessage());
-            Toastr::error('Password Reset Token failed');
-            return back();
-        }
+        return redirect('login')->with('success', 'Your password has been changed. You can sign in now.');
     }
 }
-
-

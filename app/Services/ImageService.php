@@ -37,6 +37,14 @@ class ImageService
         ];
     }
 
+    public static function store($file)
+    {
+        $name = $file->hashName();
+        $file->move(public_path('assets/uploads'), $name);
+
+        return 'uploads/'.$name;
+    }
+
     public function getImages($model)
     {
         return $model->images()->latest()->paginate(Constants::PAGINATION_PER_PAGE);
@@ -49,12 +57,13 @@ class ImageService
 
     public function imageHandler($model, $file)
     {
-        $fileName = time().'_'.$file->getClientOriginalName();
- 
+        $originalName = $file->getClientOriginalName();
+        $url = self::store($file);
+
         return $model->images()->create([
-            'path' => 'uploads/'.$fileName,
-            'url' => photo("file","uploads/","assets/"),
-            'name' => $file->getClientOriginalName()
+            'path' => $url,
+            'url' => $url,
+            'name' => $originalName
         ]);
     }
 
@@ -66,7 +75,10 @@ class ImageService
             throw new Exception("Image not found");
         }
 
-        $this->removeFile($image->url);
+        // Only uploads belong to one package; sample pictures are shared.
+        if (str_starts_with($image->url, 'uploads/')) {
+            $this->removeFile(public_path('assets/'.$image->url));
+        }
         $image->delete();
 
         return true;

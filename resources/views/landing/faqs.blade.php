@@ -1,9 +1,10 @@
 @extends('layouts.landing')
 @section('content')
+    <x-page-head :title="$title" />
     <section class="padding-medium">
         <div class="container">
-            <h2>{{ $title }}</h2>
-            <div class="row align-items-center mt-xl-3">
+            
+            <div class="prose">
                 <div class="accordion" id="faqAccordion">
 
                     <!-- 1. What is included in the tour price? -->

@@ -1,15 +1,15 @@
-<div class="col-sm-6 col-lg-4 col-xl-3 mb-5">
-    <div class="card rounded-4 border-0 shadow-sm position-relative">
-        <a href="{{url('/package/'.$package->slug)}}"><img src="{{ $package->getImageUrl() }}"
-                class="img-fluid rounded-top-3" style="width: 100%; height: 273px;" alt="image"></a>
-        <div class="card-body p-3">
-
-            <a href="{{url('/package/'.$package->slug)}}">
-                <h6 class="course-title py-2 m-0">{{ $package->name }}</h6>
-                <small class="text-muted">{!! $package->description !!}</small>
-            </a>
-            <p><i class="bx bx-calendar"></i> {{\Carbon\Carbon::parse($package->start_date)->format('jS M, Y')}} - {{\Carbon\Carbon::parse($package->end_date)->format('jS M, Y')}}</p>
-            <x-package-rating :package="$package"/>
+@php
+    $start = \Carbon\Carbon::parse($package->start_date);
+    $days = (int) $start->diffInDays(\Carbon\Carbon::parse($package->end_date)) + 1;
+@endphp
+<div class="col-sm-6 col-lg-4 col-xl-3 mb-4">
+    <a class="trip" href="{{ url('/package/'.$package->slug) }}">
+        <div class="trip-photo"><img src="{{ $package->getImageUrl() }}" alt="" loading="lazy"><span class="trip-tag">{{ ucfirst(strtolower($package->category_type)) }}</span></div>
+        <div class="trip-body">
+            <h3>{{ $package->name }}</h3>
+            <p>{{ Str::limit(html_entity_decode(strip_tags($package->description)), 80) }}</p>
+            @if ($package->reviews->where('status', 'ACTIVE')->count())<x-package-rating :package="$package" />@endif
+            <div class="trip-foot"><span><i class="bx bx-calendar"></i> {{ $package->hasStarted() ? 'Dates passed' : $start->format('j M Y') }}<br>{{ $days }} {{ Str::plural('day', $days) }}</span><strong>{{ money($package->price) }}</strong></div>
         </div>
-    </div>
+    </a>
 </div>

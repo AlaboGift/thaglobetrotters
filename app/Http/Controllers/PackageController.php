@@ -9,8 +9,10 @@ use App\Models\Package;
 use App\Services\ImageService;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PackageController extends Controller
 {
@@ -26,159 +28,158 @@ class PackageController extends Controller
 
     public function index(Request $request)
     {
-        $title = ucwords(strtolower($request->type.' Packages'));
+        $title = trim(ucwords(strtolower($request->type.' Packages')));
         $layout = Session::get('layout', 'grid');
         $pagination = $layout == 'grid' ? Pagination::CARD : Pagination::TABLE;
         $seachQuery = $request->search ? "%$request->search%" : '%%';
         $type = $request->type;
-        $packages = Package::orderBy('name')
+        $packages = Package::with('images', 'category')->latest('id')
             ->where('name', 'like', $seachQuery)
             ->when(request('type'), function ($query, $type) {
                 return $query->where('category_type', $type);
             })->dateFilter()
             ->statusFilter()
-            ->paginate($pagination);
+            ->paginate($pagination)->withQueryString();
 
         return view('admin.packages.index', compact('packages', 'title', 'layout'));
     }
 
     public function create(Request $request)
     {
-        $title = 'Create '.ucwords(strtolower($request->type.' Package'));
-        $type = $request->type;
-        $package = new Package();
-        $category_types = CategoryType::getValues();
-        $categories = Category::whereNull('parent_id')
-            ->when($type && $type !== 'CURATED', function ($query) use ($type) {
-                $query->where('category_type', $type);
-            })->get();
-        
-        $subcategories = Category::whereNotNull('parent_id')
-            ->when($type && $type !== 'CURATED', function ($query) use ($type) {
-                $query->where('category_type', $type);
-            })->get();
+        $package = new Package(['category_type' => in_array($request->type, CategoryType::getValues()) ? $request->type : null]);
 
-        // Fill model with old input
-        if (!empty($request->old())) {
-            $package->fill($request->old());
-        }
-        
-        return view('admin.packages.create', compact('package', 'title', 'categories', 'type', 'category_types', 'subcategories'));
+        return view('admin.packages.form', ['title' => 'Create a package', 'package' => $package, 'categories' => $this->categoryTree()]);
     }
 
     public function store(Request $request)
     {
-        $data = $request->validate([
-            "title" => "required|string|max:255",
-            "category_type" => "required|string",
-            "category" => "required|integer",
-            "sub_category" => "required|integer",
-            "price" => "required|numeric",
-            "description" => "required|string",
-            "included" => "nullable|string",
-            "excluded" => "nullable|string",
-            "start_date" => "required|date",
-            "end_date" => "required|date|after_or_equal:start_date",
-            "start" => "required|string|max:255",
-            "in_between" => "nullable|string",
-            "end" => "required|string|max:255",
-            "titles" => "required|array",
-            "titles.*" => "required|string",
-            "descriptions" => "required|array",
-            "descriptions.*" => "required|string",
-        ]);
-    
+        $data = $this->validated($request);
+        $package = DB::transaction(function () use ($request, $data) {
+            $package = Package::create($this->columns($data) + [
+                'slug' => $this->uniqueSlug($data['title']),
+                'status' => $request->action === 'publish' ? Status::ACTIVE : Status::INACTIVE,
+            ]);
+            $this->saveStops($package, $data);
 
-        $data['slug'] = Str::slug($data['title']);
-        $data['name'] = $data['title'];
-        $data['category_id'] = $data['category'];
-        $data['sub_category_id'] = $data['sub_category'];
-        $data['status'] = Status::INACTIVE;
-        $package = Package::create($data);
-    
-        $itineraries = [];
-        for ($i = 0; $i < count($request->titles); $i++) {
-            $itineraries[] = [
-                'package_id' => $package->id,
-                'title' => $request->titles[$i],
-                'description' => $request->descriptions[$i],
-            ];
-        }
-    
-        $package->itineraries()->insert($itineraries);
-        Toastr::success('Package Created successfully', 'Success');
-        return redirect("admin/packages/images/{$package->id}");
+            return $package;
+        });
+
+        return $this->finish($request, $package, $request->action === 'publish' ? 'Package published' : 'Draft saved');
     }
 
-    public function edit(Request $request, $id)
+    public function edit($id)
     {
-        $package = Package::findOrFail($id);
-        $title = 'Edit : '.ucwords(strtolower($package->name));
-        $type = $request->type;
-        $category_types = CategoryType::getValues();
-        $categories = Category::whereNull('parent_id')->when(request('type'), function ($query, $type) {
-            return $query->where('category_type', $type);
-        })->get();
+        $package = Package::with('images', 'itineraries')->findOrFail($id);
 
-        $subcategories = Category::whereNotNull('parent_id')->when(request('type'), function ($query, $type) {
-            return $query->where('category_type', $type);
-        })->get();
-
-        // Fill model with old input
-        if (!empty($request->old())) {
-            $package->fill($request->old());
-        }
-        
-        return view('admin.packages.edit', compact('package', 'title', 'categories', 'type', 'category_types', 'subcategories'));
+        return view('admin.packages.form', ['title' => 'Edit '.$package->name, 'package' => $package, 'categories' => $this->categoryTree()]);
     }
-
 
     public function update(Request $request, $id)
     {
-        $data = $request->validate([
-            "title" => "required|string|max:255",
-            "category_type" => "required|string",
-            "category" => "required|integer",
-            "sub_category" => "required|integer",
-            "price" => "required|numeric",
-            "description" => "required|string",
-            "included" => "nullable|string",
-            "excluded" => "nullable|string",
-            "start_date" => "required|date",
-            "end_date" => "required|date|after_or_equal:start_date",
-            "start" => "required|string|max:255",
-            "in_between" => "nullable|string",
-            "end" => "required|string|max:255",
-            "titles" => "required|array",
-            "titles.*" => "required|string",
-            "descriptions" => "required|array",
-            "descriptions.*" => "required|string",
-        ]);
-
         $package = Package::findOrFail($id);
-        $data['slug'] = Str::slug($data['title']);
-        $data['name'] = $data['title'];
-        $data['category_id'] = $data['category'];
-        $data['sub_category_id'] = $data['sub_category'];
-        $package->update($data);
-    
-        $itineraries = [];
-        for ($i = 0; $i < count($request->titles); $i++) {
-            $itineraries[] = [
-                'package_id' => $package->id,
-                'title' => $request->titles[$i],
-                'description' => $request->descriptions[$i],
-            ];
-        }
-    
-        $package->itineraries()->delete();
-        $package->itineraries()->insert($itineraries);
+        $data = $this->validated($request);
+        DB::transaction(function () use ($request, $data, $package) {
+            $columns = $this->columns($data, $package);
+            if ($package->name !== $data['title']) {
+                $columns['slug'] = $this->uniqueSlug($data['title'], $package->id);
+            }
+            if ($request->action === 'publish') {
+                $columns['status'] = Status::ACTIVE;
+            }
+            $package->update($columns);
+            $package->itineraries()->delete();
+            $this->saveStops($package, $data);
+        });
 
-        // redirect back with success message
-        Toastr::success('Package Updated successfully', 'Success');
-        return redirect('admin/packages');
+        return $this->finish($request, $package, $request->action === 'publish' ? 'Package published' : 'Changes saved');
     }
 
+    private function categoryTree()
+    {
+        return Category::whereNull('parent_id')->with(['subCategories' => fn ($q) => $q->orderBy('name')])->orderBy('name')->get()
+            ->map(fn ($c) => [
+                'id' => $c->id, 'name' => $c->name, 'type' => $c->category_type,
+                'subs' => $c->subCategories->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])->values(),
+            ]);
+    }
+
+    private function validated(Request $request): array
+    {
+        $type = $request->category_type;
+
+        return $request->validate([
+            'title' => 'required|string|max:255',
+            'category_type' => ['required', Rule::in(CategoryType::getValues())],
+            // Curated trips can use any category. Other trips must match the trip type.
+            'category' => ['required', 'integer', Rule::exists('categories', 'id')->whereNull('parent_id')
+                ->when($type !== CategoryType::CURATED, fn ($rule) => $rule->where('category_type', $type))],
+            'sub_category' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('parent_id', (int) $request->category)],
+            'price' => 'required|numeric|min:0',
+            'description' => 'required|string',
+            'included' => 'nullable|string',
+            'excluded' => 'nullable|string',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'start' => 'required|string|max:255',
+            'end' => 'required|string|max:255',
+            'titles' => 'nullable|array|list|max:60',
+            'titles.*' => 'nullable|string|max:255|required_with:descriptions.*',
+            'descriptions' => 'nullable|array|list|size:'.count((array) $request->titles),
+            'descriptions.*' => 'nullable|string|max:2000',
+            'photos' => 'nullable|array|max:10',
+            'photos.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:4096',
+        ], [
+            'category.exists' => 'Choose a category that matches the trip type.',
+            'sub_category.exists' => 'Choose a sub-category that belongs to the category.',
+            'titles.*.required_with' => 'Each stop needs a name.',
+            'photos.*.max' => 'Each photo must be 4 MB or smaller.',
+        ], ['category_type' => 'trip type', 'start' => 'start place', 'end' => 'end place', 'photos.*' => 'photo']);
+    }
+
+    private function columns(array $data, ?Package $package = null): array
+    {
+        return [
+            'name' => $data['title'],
+            'category_type' => $data['category_type'],
+            'category_id' => $data['category'],
+            'sub_category_id' => $data['sub_category'] ?? null,
+            'price' => $data['price'],
+            'description' => $data['description'],
+            // These columns do not allow NULL.
+            'included' => $data['included'] ?? '',
+            'excluded' => $data['excluded'] ?? '',
+            'in_between' => $package->in_between ?? '',
+            'start_date' => $data['start_date'],
+            'end_date' => $data['end_date'],
+            'start' => $data['start'],
+            'end' => $data['end'],
+        ];
+    }
+
+    private function saveStops(Package $package, array $data): void
+    {
+        foreach ($data['titles'] ?? [] as $i => $title) {
+            if (filled($title)) {
+                $package->itineraries()->create(['title' => $title, 'description' => $data['descriptions'][$i] ?? '']);
+            }
+        }
+    }
+
+    private function finish(Request $request, Package $package, string $message)
+    {
+        $failed = 0;
+        foreach ($request->file('photos', []) as $photo) {
+            try {
+                $this->imageService->imageHandler($package, $photo);
+            } catch (\Throwable $e) {
+                report($e);
+                $failed++;
+            }
+        }
+        $failed ? Toastr::warning("$message, but $failed photo(s) could not be saved. Try them again.") : Toastr::success($message);
+
+        return redirect($failed ? "admin/packages/edit/{$package->id}" : 'admin/packages');
+    }
 
     public function delete($id)
     {
@@ -189,11 +190,15 @@ class PackageController extends Controller
             return back();
         }
 
-        if($package->bookings()->count()){
-            Toastr::error('Can not delete package');
-            return redirect()->back();
+        if ($package->bookings()->exists()) {
+            Toastr::error('This package has bookings. Unpublish it instead.');
+            return back();
         }
 
+        foreach ($package->images as $image) {
+            $this->imageService->deleteFile($image->id);
+        }
+        $package->itineraries()->delete();
         $package->delete();
         Toastr::success('Package deleted successfully');
         return redirect()->back();
@@ -231,7 +236,7 @@ class PackageController extends Controller
     {
         // validate that fileInput is an image
         $request->validate([
-            'file' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:4096',
+            'file' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:4096',
         ]);
 
         $package = Package::findOrFail($id);
@@ -260,5 +265,19 @@ class PackageController extends Controller
         Session::put('layout', $type);
         Toastr::success("Layout switched to {$type} successfully");
         return back();
+    }
+
+    private function uniqueSlug($title, $ignoreId = null)
+    {
+        // "custom" is taken by the custom request page.
+        $base = Str::slug($title) ?: 'package';
+        $slug = $base;
+        $n = 2;
+
+        while ($slug === 'custom' || Package::where('slug', $slug)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) {
+            $slug = $base.'-'.$n++;
+        }
+
+        return $slug;
     }
 }

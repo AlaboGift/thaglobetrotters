@@ -1,7 +1,7 @@
-<div class="table-responsive text-nowrap" style="height: 100vh">
+<div class="table-responsive">
 
   <table class="table">
-    <thead class="table-dark">
+    <thead>
       <tr>
         <th>#</th>
         <th>Image</th>
@@ -17,8 +17,8 @@
       <x-table-package :package="$package" :loop="$loop" />
       @empty
         <tr>
-          <td colspan="6">
-            <div class="alert alert-dismissible alert-info m-4">
+          <td colspan="7">
+            <div class="empty">
               No Data available
             </div>
           </td>

@@ -6,6 +6,16 @@ use App\Models\General\State;
 use App\Models\Wishlist;
 use Illuminate\Support\Facades\DB;
 
+if (!function_exists('money')) {
+    function money($amount, $currency = null)
+    {
+        $currency = $currency ?: config('services.paystack.currency');
+        $symbols = ['USD' => '$', 'NGN' => '₦', 'GHS' => 'GH₵', 'KES' => 'KSh', 'ZAR' => 'R'];
+
+        return ($symbols[$currency] ?? $currency.' ').number_format($amount, fmod((float) $amount, 1) ? 2 : 0);
+    }
+}
+
 if (!function_exists('get_settings')) {
     function get_settings($key = '')
     {

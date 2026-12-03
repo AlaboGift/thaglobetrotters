@@ -10,13 +10,14 @@
             <!-- Logo -->
             <div class="app-brand justify-content-center">
               <a  class="app-brand-link gap-2" href="{{ url('/') }}"><img
-                    src="{{ asset('assets/' . $settings->site_logo) }}" alt="" height="40"></a>
+                    src="{{ asset('public/assets/img/logo.svg') }}" alt="" height="40"></a>
               </a>
             </div>
             <!-- /Logo -->
             <h4 class="mb-2">Welcome! 👋</h4>
             <p class="mb-4">Please sign-in to your account to continue</p>
 
+            <x-notification />
             <form id="formAuthentication" class="mb-3" action="{{url('login')}}" method="POST">
                 @csrf
               <div class="mb-3">
@@ -26,6 +27,7 @@
                   class="form-control"
                   id="email"
                   name="email"
+                  value="{{ old('email') }}"
                   placeholder="Enter your email"
                   autofocus
                 />
@@ -33,9 +35,7 @@
               <div class="mb-3 form-password-toggle">
                 <div class="d-flex justify-content-between">
                   <label class="form-label" for="password">Password</label>
-                  <a href="auth-forgot-password-basic.html">
-                    <small>Forgot Password?</small>
-                  </a>
+                  <a href="{{ url('forgot') }}"><small>Forgot password?</small></a>
                 </div>
                 <div class="input-group input-group-merge">
                   <input
@@ -51,7 +51,7 @@
               </div>
               <div class="mb-3">
                 <div class="form-check">
-                  <input class="form-check-input" type="checkbox" id="remember-me" />
+                  <input class="form-check-input" type="checkbox" name="remember" id="remember-me" />
                   <label class="form-check-label" for="remember-me"> Remember Me </label>
                 </div>
               </div>
@@ -59,13 +59,6 @@
                 <button class="btn btn-primary d-grid w-100" type="submit">Sign in</button>
               </div>
             </form>
-
-            <p class="text-center">
-              <span>New on our platform?</span>
-              <a href="auth-register-basic.html">
-                <span>Create an account</span>
-              </a>
-            </p>
           </div>
         </div>
         <!-- /Register -->

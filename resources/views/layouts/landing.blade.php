@@ -2,7 +2,7 @@
 <html lang="en">
 
 <head>
-    <title>Thaglobetrotters</title>
+    <title>{{ isset($title) ? $title.' | ' : '' }}Thaglobetrotters</title>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,8 +10,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="author" content="">
     <meta name="keywords" content="">
-    <meta name="description" content="">
-    <link rel="icon" type="image/x-icon" href="{{ asset('public/admin/assets/img/favicon/favicon.ico') }}" />
+    <meta name="description" content="Unforgettable international and domestic trips designed just for you">
+    <link rel="icon" type="image/x-icon" href="{{ asset('public/admin/assets/img/favicon/favicon.ico') }}?v=2" />
+    <link rel="apple-touch-icon" href="{{ asset('public/admin/assets/img/favicon/apple-touch-icon.png') }}?v=2" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@9/swiper-bundle.min.css" />
 
     <link rel="stylesheet" type="text/css" href="{{ asset('public/landing/icomoon/icomoon.css') }}">
@@ -21,6 +22,8 @@
 
     <link rel="stylesheet" type="text/css" href="{{ asset('public/landing/css/vendor.css') }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('public/landing/style.css') }}">
+
+    <link rel="stylesheet" href="{{ asset('public/landing/site.css') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -67,7 +70,7 @@
 
                     <ul class="navbar-nav menu-list list-unstyled align-items-lg-center d-flex gap-md-3 mb-0">
                         <li class="nav-item">
-                            <a href="{{ url('/') }}" class="nav-link mx-2 active">Home</a>
+                            <a href="{{ url('/') }}" class="nav-link mx-2 {{ request()->is('/') ? 'active' : '' }}">Home</a>
                         </li>
 
                         @foreach (App\Enums\CategoryType::selectables() as $categoryType)
@@ -77,7 +80,7 @@
                                     aria-expanded="false">{{ ucwords(strtolower($categoryType)) }}</a>
                                 <ul class="dropdown-menu" aria-labelledby="pages">
                                     @foreach (App\Models\General\Category::whereNotNull('parent_id')->where('category_type', $categoryType)->where('status', 'ACTIVE')->get() as $category)
-                                        <li><a href="{{ '/packages?type=' . strtolower($categoryType) . '&category=' . $category->slug }}"
+                                        <li><a href="{{ url('packages').'?type=' . strtolower($categoryType) . '&category=' . $category->slug }}"
                                                 class="dropdown-item">
                                                 {{ $category->name }}</a></li>
                                     @endforeach
@@ -85,45 +88,23 @@
                             </li>
                         @endforeach
 
-                        {{-- <li class="nav-item">
-                            <a href="{{'/packages?type=curated'}}" class="nav-link mx-2">Travel Packages</a>
-                        </li> --}}
-
                         <li class="nav-item">
-                            <a href="{{ '/package/custom' }}" class="nav-link mx-2">Custom Tour</a>
+                            <a href="{{ url('package/custom') }}" class="nav-link mx-2 {{ request()->is('package/custom') ? 'active' : '' }}">Custom Tour</a>
                         </li>
 
                         <li class="nav-item">
-                            <a href="#" class="nav-link mx-2">Become a Guide</a>
+                            <a href="{{ url('about') }}" class="nav-link mx-2 {{ request()->is('about') ? 'active' : '' }}">About</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ url('contact') }}" class="nav-link mx-2 {{ request()->is('contact') ? 'active' : '' }}">Contact</a>
                         </li>
                     </ul>
 
-                    <div class="d-none d-lg-flex align-items-center">
-                        <ul class="d-flex  align-items-center list-unstyled m-0">
-                            <li>
-                                <a href="account.html" class="ms-3">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="22px" height="22px">
-                                        <use href="#user-circle" />
-                                    </svg> </a>
-                            </li>
-                        </ul>
-                    </div>
+                    <a class="btn btn-primary text-white" href="{{ url('packages') }}">See trips</a>
 
                 </div>
             </div>
 
-        </div>
-        <div class="container-fluid d-lg-none">
-            <div class="d-flex  align-items-end mt-3">
-                <ul class="d-flex  align-items-center list-unstyled m-0">
-                    <li>
-                        <a href="account.html" class="me-3">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="22px" height="22px">
-                                <use href="#user-circle" />
-                            </svg> </a>
-                    </li>
-                </ul>
-            </div>
         </div>
     </nav>
 
@@ -142,39 +123,6 @@
                             <p class="sub-header">
                                 Unforgettable international and domestic trips designed just for you
                             </p>
-                        </div>
-                        <div class="social-links mt-4">
-                            <ul class="d-flex list-unstyled ">
-                                <li class="me-4">
-                                    <a href="#">
-                                        <img src="{{ asset('public/assets/img/fb-icon.svg') }}" alt="fb-logo"
-                                            class="img-fluid">
-                                    </a>
-                                </li>
-                                <li class="me-4">
-                                    <a href="#">
-                                        <img src="{{ asset('public/assets/img/twitter-icon.svg') }}" alt="twitter-logo"
-                                            class="img-fluid">
-                                    </a>
-                                </li>
-                                <li class="me-4">
-                                    <a href="#">
-                                        <img src="{{ asset('public/assets/img/instagram-icon.svg') }}" alt="instagram-logo"
-                                            class="img-fluid">
-                                    </a>
-                                </li>
-                                <li class="me-4">
-                                    <a href="#">
-                                        <img src="{{ asset('public/assets/img/email-icon.svg') }}" alt="email-logo"
-                                            class="img-fluid">
-                                    </a>
-                                </li>
-                                {{-- <li class="me-4">
-                                    <a href="#">
-                                        <img src="{{ asset('public/assets/img/youtube-icon.svg') }}" alt="youtube-logo" class="img-fluid">
-                                    </a>
-                                </li> --}}
-                            </ul>
                         </div>
                     </div>
                 </div>

@@ -3,10 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CategoryType;
+use App\Enums\Status;
 use App\Models\General\Category;
 use App\Models\Package;
-use App\Utils\Constants;
-use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Http\Request;
 
 
@@ -19,12 +18,16 @@ class HomeController extends Controller
      */
     public function index()
     {
-        $title = 'Home';
-        $worldPackages = Package::with('reviews')->where('category_type', CategoryType::INTERNATIONAL)->published()->limit(4)->get();
-        $nigerianPackages = Package::with('reviews')->where('category_type', CategoryType::NIGERIAN)->published()->limit(4)->get();
-        $topDestinations = Category::whereNotNull('parent_id')->where('top_destination', true)->latest('updated_at')->limit(4)->get();
-        $popularPackages = Package::published()->limit(4)->get();
-        return view('landing.index', compact('worldPackages', 'nigerianPackages', 'topDestinations', 'popularPackages'));
+        $upcoming = fn () => Package::with('reviews', 'images')->published()->where('start_date', '>=', today()->toDateString())->orderBy('start_date')->orderBy('id');
+        $worldPackages = $upcoming()->where('category_type', CategoryType::INTERNATIONAL)->limit(4)->get();
+        $nigerianPackages = $upcoming()->where('category_type', CategoryType::NIGERIAN)->limit(4)->get();
+        $curatedPackages = $upcoming()->where('category_type', CategoryType::CURATED)->limit(4)->get();
+        $topDestinations = Category::whereNotNull('parent_id')->where('status', Status::ACTIVE)->where('top_destination', true)->latest('updated_at')->limit(4)->get();
+        foreach ($topDestinations as $destination) {
+            $first = Package::with('images')->published()->where('sub_category_id', $destination->id)->has('images')->latest('id')->first();
+            $destination->cover = $destination->getRawOriginal('image_url') || ! $first ? $destination->image_url : $first->getImageUrl();
+        }
+        return view('landing.index', compact('worldPackages', 'nigerianPackages', 'topDestinations', 'curatedPackages'));
     }
 
     public function about()
@@ -60,18 +63,18 @@ class HomeController extends Controller
     public function packages(Request $request)
     {
         $title = "Packages";
-        $packages = Package::published();
+        $packages = Package::with('reviews', 'images')->published();
 
         if($request->search){
             $title = "Searched Packages";
             $seachQuery = "%$request->search%";
-            $packages->where('name', 'like', $seachQuery)
-                    ->orWhere('description', 'like', $seachQuery);
+            $packages->where(fn ($q) => $q->where('name', 'like', $seachQuery)
+                    ->orWhere('description', 'like', $seachQuery));
         }
 
         if($request->category){
-            $category = Category::where('slug', $request->category)->first();
-            $packages->where('sub_category_id', $category->id);
+            $category = Category::where('slug', $request->category)->where('status', Status::ACTIVE)->firstOrFail();
+            $packages->where(fn ($q) => $q->where('sub_category_id', $category->id)->orWhere('category_id', $category->id));
             $title = ucwords("$category->name Packages");
         }
 
@@ -81,9 +84,22 @@ class HomeController extends Controller
             $title = ucwords(strtolower("$type Packages"));
         }
 
-        $packages = $packages->dateFilter()->latest()->paginate(Constants::PAGINATION_PER_PAGE);
-        return view('landing.packages', compact('title', 'packages'));
+        if (is_numeric($request->max_price)) {
+            $packages->where('price', '<=', $request->max_price);
+        }
 
+        // Trips that can still be joined come first.
+        $packages->orderByRaw('start_date >= ? desc', [today()->toDateString()]);
+        match ($request->sort) {
+            'price_low' => $packages->orderBy('price'),
+            'price_high' => $packages->orderByDesc('price'),
+            default => $packages->orderBy('start_date'),
+        };
+
+        $packages = $packages->orderBy('id')->paginate(12)->withQueryString();
+        $destinations = Category::whereNotNull('parent_id')->where('status', Status::ACTIVE)->orderBy('name')->get();
+
+        return view('landing.packages', compact('title', 'packages', 'destinations'));
     }
 
     public function package($slug)
@@ -94,17 +110,15 @@ class HomeController extends Controller
             return view('landing.custom-package', compact('title'));
         }
 
-        $package = Package::with('reviews')->where('slug', $slug)->first();
+        $package = Package::with('reviews', 'images', 'itineraries')->where('slug', $slug)->first();
 
-        if(!$package){
-            Toastr::error('Invalid Package selected');
-            redirect()->back();
-        }
+        // Visitors only see published packages. Admins can preview the rest.
+        abort_if(!$package || ($package->status !== Status::ACTIVE && !auth()->user()?->isAdmin()), 404);
 
         $title = ucwords($package->name);
-        $packages = Package::where(function ($query) use ($package) {
+        $packages = Package::published()->with('reviews', 'images')->where(function ($query) use ($package) {
                         $query->where('category_id', $package->category_id)
-                            ->orWhere('sub_category_id', $package->sub_category_id)
+                            ->when($package->sub_category_id, fn ($q, $sub) => $q->orWhere('sub_category_id', $sub))
                             ->orWhere('category_type', $package->category_type);
                     })->where('id', '!=', $package->id)->latest()->take(4)->get();
 

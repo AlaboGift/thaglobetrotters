@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Status;
 use App\Models\General\Category;
+use App\Services\PaystackCheckout;
 use App\Traits\Filter;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -25,17 +26,28 @@ class Package extends Model
 
     public function getImage()
     {
-        return $this->images()->latest()->first();
+        return $this->images->sortByDesc('id')->sortByDesc('is_default')->first();
     }
 
     public function getImageUrl()
     {
-        return $this->getImage() ? $this->getImage()->getURL() : url('/admin/assets/img/elements/default.png');
+        return $this->getImage() ? $this->getImage()->getURL() : url('public/admin/assets/img/elements/default.png');
     }
 
-    public function transactions()
+    public function bookings()
     {
-        return $this->hasMany(Transaction::class);
+        return $this->hasMany(Booking::class);
+    }
+
+    public function hasStarted(): bool
+    {
+        return $this->start_date < today()->toDateString();
+    }
+
+    public function bookable(): bool
+    {
+        return $this->status === Status::ACTIVE && $this->price > 0
+            && ! $this->hasStarted() && PaystackCheckout::ready();
     }
 
     public function scopePublished($query)
@@ -45,7 +57,7 @@ class Package extends Model
 
     public function url()
     {
-        return url("/trip/{$this->slug}");
+        return url("/package/{$this->slug}");
     }
 
     public function category()

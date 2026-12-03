@@ -1,9 +1,10 @@
 @extends('layouts.landing')
 @section('content')
+    <x-page-head :title="$title" />
     <section class="padding-medium">
         <div class="container">
-            <h2>{{ $title }}</h2>
-            <div class="row align-items-center mt-xl-3">
+            
+            <div class="prose">
                 <p>By booking a tour, purchasing any travel service, or using this website ("the Site"), you agree to be
                     bound by these Terms and Conditions. If you do not agree, please do not use the Site or book any
                     services.</p>

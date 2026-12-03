@@ -1,7 +1,9 @@
 <div class="row p-3">
-  @foreach ($packages as $package)
+  @forelse ($packages as $package)
   <x-grid-package :package="$package"/>
-  @endforeach
+  @empty
+  <div class="empty"><i class="bx bx-map-alt"></i>No packages found.</div>
+  @endforelse
 </div>
 <div class="p-3 pagination">
   {{ $packages->links() }}

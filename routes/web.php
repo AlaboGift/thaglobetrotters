@@ -1,10 +1,19 @@
 <?php
+use App\Http\Controllers\BookingController;
+use App\Http\Controllers\ContactMessageController;
+use App\Http\Controllers\CustomRequestController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/home', function () {
     return redirect('/');
 });
+
+Route::post('package/{slug}/book', [BookingController::class, 'store'])->middleware('throttle:10,1');
+Route::get('booking/callback', [BookingController::class, 'callback'])->middleware('throttle:30,1');
+Route::post('paystack/webhook', [BookingController::class, 'webhook']);
+Route::post('contact', [ContactMessageController::class, 'store'])->middleware('throttle:5,1');
+Route::post('package/custom', [CustomRequestController::class, 'store'])->middleware('throttle:5,1');
 
 Route::controller(HomeController::class)->group(function(){
     Route::get('/', 'index');

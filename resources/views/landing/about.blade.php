@@ -60,8 +60,8 @@
 
             <!-- Image Placeholder (replace with real image) -->
             <div class="col-lg-4">
-                <img src="{{asset('assets/img/about-img.png')}}" class="img-fluid rounded shadow"
-                    alt="Our Team in Action" style="width: 100%; height: 400px;">
+                <img src="{{asset('public/assets/img/about-img.png')}}" class="img-fluid rounded shadow"
+                    alt="Our Team in Action" style="width: 100%; height: 400px; object-fit: cover;">
             </div>
         </div>
 
@@ -72,8 +72,8 @@
             <div class="col-12">
                 <ul class="list-unstyled">
                     <li class="mb-3 d-flex align-items-center">
-                        <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3"
-                            style="width: 50px; height: 50px;">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                            style="width: 50px; height: 50px; flex: none;">
                             <i class="bx bx-globe fs-5"></i>
                         </div>
                         <div>
@@ -82,8 +82,8 @@
                         </div>
                     </li>
                     <li class="mb-3 d-flex align-items-center">
-                        <div class="bg-info text-white rounded-circle d-flex align-items-center justify-content-center me-3"
-                            style="width: 50px; height: 50px;">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                            style="width: 50px; height: 50px; flex: none;">
                             <i class="bx bx-heart fs-5"></i>
                         </div>
                         <div>
@@ -92,8 +92,8 @@
                         </div>
                     </li>
                     <li class="mb-3 d-flex align-items-center">
-                        <div class="bg-warning text-white rounded-circle d-flex align-items-center justify-content-center me-3"
-                            style="width: 50px; height: 50px;">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                            style="width: 50px; height: 50px; flex: none;">
                             <i class="bx bx-shield fs-5"></i>
                         </div>
                         <div>
@@ -111,7 +111,7 @@
         <div class="container text-center">
             <h2 class="mb-3">Ready to Start Your Journey?</h2>
             <p class="mb-4">Join thousands of travelers who've discovered the world with us.</p>
-            <a href="{{url('/packages')}}" class="btn btn-primary btn-lg me-3">Explore Tours</a>
+            <a href="{{url('/packages')}}" class="btn btn-primary text-white btn-lg me-3">Explore Tours</a>
             <a href="{{url('/contact')}}" class="btn btn-outline-primary btn-lg">Get in Touch</a>
         </div>
     </section>

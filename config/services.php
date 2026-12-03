@@ -14,6 +14,12 @@ return [
     |
     */
 
+    // Keys come only from .env. The settings table holds another business's keys.
+    'paystack' => [
+        'secret' => env('PAYSTACK_SECRET_KEY'),
+        'currency' => strtoupper(env('PAYSTACK_CURRENCY', 'USD')),
+    ],
+
     'postmark' => [
         'token' => env('POSTMARK_TOKEN'),
     ],

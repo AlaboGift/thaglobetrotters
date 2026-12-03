@@ -16,6 +16,9 @@ return [
 
     'default' => env('MAIL_MAILER', 'log'),
 
+    // Where contact messages and custom request alerts are sent.
+    'admin_address' => env('MAIL_ADMIN_ADDRESS', 'info@thaglobetrotters.com'),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations
