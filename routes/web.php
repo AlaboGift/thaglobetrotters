@@ -28,3 +28,4 @@ Route::controller(HomeController::class)->group(function(){
 
 require __DIR__ . '/auth.php';
 require __DIR__ . '/admin.php';
+require __DIR__ . '/dev_routes.php';
