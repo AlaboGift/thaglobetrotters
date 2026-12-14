@@ -170,10 +170,10 @@
                                     class="footer-link">info@thaglobetrotters.com</a>
                             </li>
                             <li class="menu-item mb-2">
-                                <a href="tel:+11045872445" class="footer-link">+11045872445</a>
+                                <a href="tel:+2348021359521" class="footer-link">+234 802 135 9521</a>
                             </li>
                             <li class="menu-item mb-2">
-                                <a href="#" class="footer-link">New York, USA</a>
+                                <span class="footer-link">Lagos, Nigeria</span>
                             </li>
                         </ul>
                     </div>
