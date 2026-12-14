@@ -13,6 +13,7 @@
     ['Trips', null, null],
     ['Packages', 'admin/packages', 'bx-map-alt'],
     ['Categories', 'admin/categories', 'bx-collection'],
+    ['Past Trips Gallery', 'admin/gallery', 'bx-images'],
     ['Account', null, null],
     ['My Account', 'admin/account', 'bx-cog'],
     ['View Website', '/', 'bx-globe'],

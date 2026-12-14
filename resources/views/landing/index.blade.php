@@ -32,6 +32,13 @@
 
     <x-package-row heading="Curated trips" :packages="$curatedPackages" link="packages?type=curated" shade />
 
+    @if ($pastTrips->count())
+    <section class="padding-medium"><div class="container">
+        <div class="sec-head"><h2>From our past trips</h2><a href="{{ url('gallery') }}">See the gallery</a></div>
+        <div class="row g-4">@foreach ($pastTrips as $album)<div class="col-md-4"><x-album-card :trip="$album" /></div>@endforeach</div>
+    </div></section>
+    @endif
+
     <section class="padding-medium"><div class="container">
         <div class="sec-head"><h2>How it works</h2></div>
         <div class="row g-4">

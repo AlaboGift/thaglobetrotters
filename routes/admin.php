@@ -7,6 +7,7 @@ use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\CustomRequestController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PackageController;
+use App\Http\Controllers\PastTripController;
 use Illuminate\Support\Facades\Route;
 
 Route::group(['middleware' => ['auth:web']], function () {
@@ -55,6 +56,17 @@ Route::group(['middleware' => ['auth:web']], function () {
         });
 
         Route::redirect('/admin/sub-categories', '/admin/categories');
+
+        Route::controller(PastTripController::class)->prefix('admin/gallery')->group(function () {
+            Route::get('/', 'index');
+            Route::get('/create', 'create');
+            Route::post('/store', 'store');
+            Route::get('/edit/{id}', 'edit');
+            Route::post('/edit/{id}', 'update');
+            Route::post('/delete/{id}', 'delete');
+            Route::post('/photos/{id}/cover', 'cover');
+            Route::post('/photos/{id}/delete', 'deletePhoto');
+        });
 
         Route::controller(PackageController::class)->prefix('admin/packages')->group(function () {
             Route::get('/', 'index');

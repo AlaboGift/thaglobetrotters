@@ -57,3 +57,4 @@ a{color:var(--plum)} a:hover{color:var(--coral)}
 .sub-row{display:flex;gap:1rem;align-items:center;border-top:1px solid var(--line);padding:.6rem 0}
 [hidden]{display:none!important}
 @media(max-width:700px){.steps{grid-template-columns:1fr 1fr}.stop{grid-template-columns:24px 1fr auto auto auto}.stop input+input{grid-column:2/-1;grid-row:2}}
+.shot-admin{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}.shot-admin img{width:100%;height:150px;object-fit:cover;display:block}

@@ -6,6 +6,7 @@ use App\Enums\CategoryType;
 use App\Enums\Status;
 use App\Models\General\Category;
 use App\Models\Package;
+use App\Models\PastTrip;
 use Illuminate\Http\Request;
 
 
@@ -27,7 +28,9 @@ class HomeController extends Controller
             $first = Package::with('images')->published()->where('sub_category_id', $destination->id)->has('images')->latest('id')->first();
             $destination->cover = $destination->getRawOriginal('image_url') || ! $first ? $destination->image_url : $first->getImageUrl();
         }
-        return view('landing.index', compact('worldPackages', 'nigerianPackages', 'topDestinations', 'curatedPackages'));
+        $pastTrips = PastTrip::published()->with('cover', 'photos')->withCount('photos')->orderByDesc('trip_date')->latest('id')->limit(3)->get();
+
+        return view('landing.index', compact('worldPackages', 'nigerianPackages', 'topDestinations', 'curatedPackages', 'pastTrips'));
     }
 
     public function about()

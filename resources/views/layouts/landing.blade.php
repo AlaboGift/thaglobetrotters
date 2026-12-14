@@ -93,6 +93,9 @@
                         </li>
 
                         <li class="nav-item">
+                            <a href="{{ url('gallery') }}" class="nav-link mx-2 {{ request()->is('gallery', 'gallery/*') ? 'active' : '' }}">Past Trips</a>
+                        </li>
+                        <li class="nav-item">
                             <a href="{{ url('about') }}" class="nav-link mx-2 {{ request()->is('about') ? 'active' : '' }}">About</a>
                         </li>
                         <li class="nav-item">
@@ -138,6 +141,9 @@
                             </li>
                             <li class="menu-item mb-2">
                                 <a href="{{ url('/packages') }}" class="footer-link">Packages</a>
+                            </li>
+                            <li class="menu-item mb-2">
+                                <a href="{{ url('/gallery') }}" class="footer-link">Past trips</a>
                             </li>
                             <li class="menu-item mb-2">
                                 <a href="{{ url('/contact') }}" class="footer-link">Contact</a>
