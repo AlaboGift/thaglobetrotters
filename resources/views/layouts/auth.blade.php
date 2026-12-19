@@ -51,7 +51,7 @@
     <!--? Config:  Mandatory theme config file contain global vars & default theme options, Set your preferred theme option in this file.  -->
     <script src="{{ asset('public/admin/assets/js/config.js') }}"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
-    <link rel="stylesheet" href="{{ asset('public/admin/assets/css/admin.css') }}">
+    <link rel="stylesheet" href="{{ asset('public/admin/assets/css/admin.css') }}?v={{ @filemtime(public_path('admin/assets/css/admin.css')) }}">
   </head>
 
   <body>

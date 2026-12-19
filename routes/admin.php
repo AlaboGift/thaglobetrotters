@@ -8,6 +8,7 @@ use App\Http\Controllers\CustomRequestController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PastTripController;
+use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::group(['middleware' => ['auth:web']], function () {
@@ -66,6 +67,16 @@ Route::group(['middleware' => ['auth:web']], function () {
             Route::post('/delete/{id}', 'delete');
             Route::post('/photos/{id}/cover', 'cover');
             Route::post('/photos/{id}/delete', 'deletePhoto');
+        });
+
+        Route::controller(ReviewController::class)->prefix('admin/reviews')->group(function () {
+            Route::get('/', 'index');
+            Route::get('/create', 'create');
+            Route::post('/store', 'save');
+            Route::get('/edit/{id}', 'edit')->whereNumber('id');
+            Route::post('/edit/{id}', 'update')->whereNumber('id');
+            Route::post('/status/{id}', 'status')->whereNumber('id');
+            Route::post('/delete/{id}', 'delete')->whereNumber('id');
         });
 
         Route::controller(PackageController::class)->prefix('admin/packages')->group(function () {

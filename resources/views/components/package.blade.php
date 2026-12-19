@@ -8,7 +8,7 @@
         <div class="trip-body">
             <h3>{{ $package->name }}</h3>
             <p>{{ Str::limit(html_entity_decode(strip_tags($package->description)), 80) }}</p>
-            @if ($package->reviews->where('status', 'ACTIVE')->count())<x-package-rating :package="$package" />@endif
+            @if ($package->ratingCount())<x-package-rating :package="$package" />@endif
             <div class="trip-foot"><span><i class="bx bx-calendar"></i> {{ $package->hasStarted() ? 'Dates passed' : $start->format('j M Y') }}<br>{{ $days }} {{ Str::plural('day', $days) }}</span><strong>{{ money($package->price) }}</strong></div>
         </div>
     </a>

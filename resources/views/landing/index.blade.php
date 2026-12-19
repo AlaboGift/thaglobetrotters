@@ -39,6 +39,13 @@
     </div></section>
     @endif
 
+    @if ($reviews->count())
+    <section class="padding-medium bg-primary-subtle"><div class="container">
+        <div class="sec-head"><h2>What travellers say</h2></div>
+        <div class="row g-4">@foreach ($reviews as $review)<div class="col-md-4"><x-review-card :review="$review" show-trip class="h-100 mb-0" /></div>@endforeach</div>
+    </div></section>
+    @endif
+
     <section class="padding-medium"><div class="container">
         <div class="sec-head"><h2>How it works</h2></div>
         <div class="row g-4">

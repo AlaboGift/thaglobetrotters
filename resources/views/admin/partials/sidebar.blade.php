@@ -2,6 +2,7 @@
   $badges = [
     'admin/custom-requests' => \App\Models\CustomRequest::where('status', 'NEW')->count(),
     'admin/messages' => \App\Models\ContactMessage::whereNull('read_at')->count(),
+    'admin/reviews' => \App\Models\General\Review::where('status', 'PENDING')->count(),
   ];
   $menu = [
     ['Overview', null, null],
@@ -9,6 +10,7 @@
     ['Bookings', 'admin/bookings', 'bx-calendar-check'],
     ['Custom Requests', 'admin/custom-requests', 'bx-envelope'],
     ['Messages', 'admin/messages', 'bx-message-detail'],
+    ['Reviews', 'admin/reviews', 'bx-star'],
     ['Customers', 'admin/customers', 'bx-user'],
     ['Trips', null, null],
     ['Packages', 'admin/packages', 'bx-map-alt'],

@@ -5,6 +5,9 @@
     <div><h4 class="mb-1">Welcome, {{ auth()->user()->name }}</h4><span class="text-muted">Here is what is happening with your trips.</span></div>
     <a class="btn btn-primary" href="{{ url('admin/packages/create') }}"><i class="bx bx-plus me-1"></i>Create package</a>
   </div>
+  @if ($pendingReviews)
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2"><span><i class="bx bx-star me-1"></i>{{ $pendingReviews }} {{ Str::plural('review', $pendingReviews) }} waiting for you to check.</span><a class="btn btn-sm btn-warning" href="{{ url('admin/reviews?status=PENDING') }}">Check reviews</a></div>
+  @endif
   <div class="row g-4 mb-4">
     @foreach ($stats as [$label, $number, $icon, $path])
       <div class="col-sm-6 col-xl-4"><a class="card stat flex-row" href="{{ url($path) }}"><i class="bx {{ $icon }}"></i><span><strong>{{ $number }}</strong><span class="text-muted">{{ $label }}</span></span></a></div>

@@ -199,6 +199,7 @@ class PackageController extends Controller
             $this->imageService->deleteFile($image->id);
         }
         $package->itineraries()->delete();
+        $package->reviews()->delete();
         $package->delete();
         Toastr::success('Package deleted successfully');
         return redirect()->back();

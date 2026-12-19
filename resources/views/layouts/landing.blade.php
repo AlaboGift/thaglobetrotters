@@ -23,7 +23,7 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('public/landing/css/vendor.css') }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('public/landing/style.css') }}">
 
-    <link rel="stylesheet" href="{{ asset('public/landing/site.css') }}">
+    <link rel="stylesheet" href="{{ asset('public/landing/site.css') }}?v={{ @filemtime(public_path('landing/site.css')) }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

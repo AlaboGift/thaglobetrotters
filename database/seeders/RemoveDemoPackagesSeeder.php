@@ -15,6 +15,7 @@ class RemoveDemoPackagesSeeder extends Seeder
         foreach (Package::whereIn('slug', $slugs)->doesntHave('bookings')->get() as $package) {
             $package->images()->delete();
             $package->itineraries()->delete();
+            $package->reviews()->delete();
             $package->delete();
         }
     }

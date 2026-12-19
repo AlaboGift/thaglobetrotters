@@ -6,6 +6,7 @@ use App\Enums\CustomRequestStatus;
 use App\Models\Booking;
 use App\Models\ContactMessage;
 use App\Models\CustomRequest;
+use App\Models\General\Review;
 use App\Models\Package;
 use App\Models\User;
 use Brian2694\Toastr\Facades\Toastr;
@@ -28,12 +29,13 @@ class DashboardController extends Controller
             ['Live packages', Package::published()->count(), 'bx-map-alt', 'admin/packages?status=ACTIVE'],
             ['Customers', User::customers()->count(), 'bx-user', 'admin/customers'],
         ];
+        $pendingReviews = Review::where('status', Review::PENDING)->count();
         $requests = CustomRequest::latest()->latest('id')->limit(6)->get();
         $bookings = Booking::latest()->latest('id')->limit(6)->get();
         $messages = ContactMessage::latest()->latest('id')->limit(6)->get();
         $packages = Package::with('images', 'category')->latest()->limit(5)->get();
 
-        return view('admin.index', compact('title', 'stats', 'requests', 'bookings', 'messages', 'packages'));
+        return view('admin.index', compact('title', 'stats', 'requests', 'bookings', 'messages', 'packages', 'pendingReviews'));
     }
 
     public function customers(Request $request)

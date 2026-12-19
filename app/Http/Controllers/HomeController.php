@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\CategoryType;
 use App\Enums\Status;
 use App\Models\General\Category;
+use App\Models\General\Review;
 use App\Models\Package;
 use App\Models\PastTrip;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class HomeController extends Controller
      */
     public function index()
     {
-        $upcoming = fn () => Package::with('reviews', 'images')->published()->where('start_date', '>=', today()->toDateString())->orderBy('start_date')->orderBy('id');
+        $upcoming = fn () => Package::with('images')->withRating()->published()->where('start_date', '>=', today()->toDateString())->orderBy('start_date')->orderBy('id');
         $worldPackages = $upcoming()->where('category_type', CategoryType::INTERNATIONAL)->limit(4)->get();
         $nigerianPackages = $upcoming()->where('category_type', CategoryType::NIGERIAN)->limit(4)->get();
         $curatedPackages = $upcoming()->where('category_type', CategoryType::CURATED)->limit(4)->get();
@@ -28,9 +29,13 @@ class HomeController extends Controller
             $first = Package::with('images')->published()->where('sub_category_id', $destination->id)->has('images')->latest('id')->first();
             $destination->cover = $destination->getRawOriginal('image_url') || ! $first ? $destination->image_url : $first->getImageUrl();
         }
+        // Good reviews for the home page. Each person shows once.
+        $reviews = Review::approved()->with('package:id,name,slug,status')->where('rating', '>=', 4)
+            ->whereRaw('CHAR_LENGTH(review) >= 40')->latest()->latest('id')->limit(12)->get()
+            ->unique(fn ($review) => strtolower($review->email ?: $review->name))->take(3)->values();
         $pastTrips = PastTrip::published()->with('cover', 'photos')->withCount('photos')->orderByDesc('trip_date')->latest('id')->limit(3)->get();
 
-        return view('landing.index', compact('worldPackages', 'nigerianPackages', 'topDestinations', 'curatedPackages', 'pastTrips'));
+        return view('landing.index', compact('worldPackages', 'nigerianPackages', 'topDestinations', 'curatedPackages', 'pastTrips', 'reviews'));
     }
 
     public function about()
@@ -66,7 +71,7 @@ class HomeController extends Controller
     public function packages(Request $request)
     {
         $title = "Packages";
-        $packages = Package::with('reviews', 'images')->published();
+        $packages = Package::with('images')->withRating()->published();
 
         if($request->search){
             $title = "Searched Packages";
@@ -113,13 +118,13 @@ class HomeController extends Controller
             return view('landing.custom-package', compact('title'));
         }
 
-        $package = Package::with('reviews', 'images', 'itineraries')->where('slug', $slug)->first();
+        $package = Package::with(['images', 'itineraries', 'approvedReviews' => fn ($q) => $q->latest()->latest('id')])->where('slug', $slug)->first();
 
         // Visitors only see published packages. Admins can preview the rest.
         abort_if(!$package || ($package->status !== Status::ACTIVE && !auth()->user()?->isAdmin()), 404);
 
         $title = ucwords($package->name);
-        $packages = Package::published()->with('reviews', 'images')->where(function ($query) use ($package) {
+        $packages = Package::published()->with('images')->withRating()->where(function ($query) use ($package) {
                         $query->where('category_id', $package->category_id)
                             ->when($package->sub_category_id, fn ($q, $sub) => $q->orWhere('sub_category_id', $sub))
                             ->orWhere('category_type', $package->category_type);

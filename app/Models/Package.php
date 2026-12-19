@@ -74,4 +74,29 @@ class Package extends Model
     {
         return $this->hasMany(Review::class);
     }
+
+    public function approvedReviews()
+    {
+        return $this->hasMany(Review::class)->where('status', Review::APPROVED);
+    }
+
+    // Adds the number of approved reviews and their average, without loading them.
+    public function scopeWithRating($query)
+    {
+        return $query->withCount('approvedReviews')->withAvg('approvedReviews', 'rating');
+    }
+
+    public function ratingCount(): int
+    {
+        return (int) ($this->approved_reviews_count ?? $this->approvedReviews->count());
+    }
+
+    public function ratingAverage(): float
+    {
+        $average = array_key_exists('approved_reviews_avg_rating', $this->attributes)
+            ? $this->approved_reviews_avg_rating
+            : $this->approvedReviews->avg('rating');
+
+        return round((float) $average, 1);
+    }
 }

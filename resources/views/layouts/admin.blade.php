@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="{{ asset('public/admin/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.css') }}" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css">
-  <link rel="stylesheet" href="{{ asset('public/admin/assets/css/admin.css') }}" />
+  <link rel="stylesheet" href="{{ asset('public/admin/assets/css/admin.css') }}?v={{ @filemtime(public_path('admin/assets/css/admin.css')) }}" />
   <script src="{{ asset('public/admin/assets/vendor/js/helpers.js') }}"></script>
   <script src="{{ asset('public/admin/assets/js/config.js') }}"></script>
 </head>
